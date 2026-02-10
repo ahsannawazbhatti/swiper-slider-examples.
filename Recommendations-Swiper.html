@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Recommendation Card Swiper</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.css"/>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#0f0f0f;
+}
+
+/* Wrapper */
+.card-slider-wrapper{
+    width:100%;
+    max-width:420px;
+}
+
+/* Swiper */
+.card-swiper{
+    height:520px;
+}
+
+/* Card */
+.card-slide{
+    width:320px;
+    height:460px;
+    border-radius:20px;
+    overflow:hidden;
+    position:relative;
+    background:#000;
+}
+
+/* Image */
+.card-slide img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+/* Overlay */
+.image-overlay{
+    position:absolute;
+    inset:auto 0 0 0;
+    height:60%;
+    background:linear-gradient(to top, rgba(0,0,0,.85), transparent);
+}
+
+/* Content */
+.card-slide-content{
+    position:absolute;
+    bottom:20px;
+    left:20px;
+    color:#fff;
+    z-index:2;
+}
+
+/* Badge */
+.badge{
+    position:absolute;
+    top:20px;
+    padding:8px 14px;
+    border:3px solid;
+    font-size:22px;
+    font-weight:700;
+    border-radius:6px;
+    opacity:0;
+    transform:scale(.8) rotate(-20deg);
+    transition:.2s ease;
+}
+
+.badge.like{
+    left:20px;
+    color:#00e676;
+    border-color:#00e676;
+}
+
+.badge.nope{
+    right:20px;
+    color:#ff4d4d;
+    border-color:#ff4d4d;
+    transform:scale(.8) rotate(20deg);
+}
+
+.badge.show{
+    opacity:1;
+    transform:scale(1) rotate(0);
+}
+
+/* Buttons */
+.action-buttons{
+    display:flex;
+    justify-content:center;
+    gap:30px;
+    margin-top:20px;
+}
+
+.action-btn{
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    border:none;
+    font-size:26px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.action-btn.like{ background:#00e676; }
+.action-btn.dislike{ background:#ff4d4d; }
+
+.action-btn:disabled{
+    opacity:.4;
+    cursor:not-allowed;
+}
+
+@media(max-width:500px){
+    .card-slide{
+        width:280px;
+        height:400px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="card-slider-wrapper">
+
+    <div class="swiper card-swiper">
+        <div class="swiper-wrapper" id="cards"></div>
+    </div>
+
+    <div class="action-buttons">
+        <button class="action-btn dislike" id="dislikeBtn">✖</button>
+        <button class="action-btn like" id="likeBtn">❤</button>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/swiper@12/swiper-bundle.min.js"></script>
+
+<script>
+/* Card Data */
+const data = [
+    { title: 'Mountain View', img: 'https://picsum.photos/id/1011/600/800' },
+    { title: 'Ocean Breeze', img: 'https://picsum.photos/id/1015/600/800' },
+    { title: 'Wild Life', img: 'https://picsum.photos/id/1025/600/800' },
+    { title: 'Sky View', img: 'https://picsum.photos/id/1011/600/800' },
+    { title: 'Ocean Activity', img: 'https://picsum.photos/id/1015/600/800' },
+    { title: 'Mountain Life', img: 'https://picsum.photos/id/1025/600/800' }
+
+];
+
+/* Render Cards */
+const cardsEl = document.getElementById('cards');
+cardsEl.innerHTML = data.map(item => `
+    <div class="swiper-slide card-slide">
+        <span class="badge like">LIKE</span>
+        <span class="badge nope">NOPE</span>
+        <img src="${item.img}" alt="${item.title}">
+        <div class="image-overlay"></div>
+        <div class="card-slide-content">
+            <h3>${item.title}</h3>
+        </div>
+    </div>
+`).join('');
+
+/* Buttons */
+const likeBtn = document.getElementById('likeBtn');
+const dislikeBtn = document.getElementById('dislikeBtn');
+
+let startX = 0;
+
+/* Swiper */
+const swiper = new Swiper('.card-swiper', {
+    effect: 'cards',
+    grabCursor: true,
+    centeredSlides: true,
+    slidesPerView: 'auto',
+    loop: false,
+    cardsEffect: {
+        slideShadows:false,
+        perSlideRotate:2,
+        perSlideOffset:8,
+    },
+
+    on:{
+        slideChange(){
+            resetBadges();
+            updateButtons();
+        },
+
+        touchStart(_, e){
+            startX = e.touches ? e.touches[0].clientX : e.clientX;
+        },
+
+        touchMove(_, e){
+            const x = e.touches ? e.touches[0].clientX : e.clientX;
+            showBadge(x - startX);
+        }
+    }
+});
+
+/* Badge Logic */
+function showBadge(diff){
+    const slide = swiper.slides[swiper.activeIndex];
+    slide.querySelector('.like').classList.toggle('show', diff > 70);
+    slide.querySelector('.nope').classList.toggle('show', diff < -70);
+}
+
+function resetBadges(){
+    document.querySelectorAll('.badge').forEach(b => b.classList.remove('show'));
+}
+
+/* Buttons */
+likeBtn.onclick = () => triggerSwipe('like');
+dislikeBtn.onclick = () => triggerSwipe('nope');
+
+function triggerSwipe(type){
+    const slide = swiper.slides[swiper.activeIndex];
+    slide.querySelector(`.${type}`).classList.add('show');
+
+    setTimeout(() => swiper.slideNext(), 250);
+}
+
+</script>
+
+</body>
+</html>
